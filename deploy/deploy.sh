@@ -137,6 +137,12 @@ export FUSEAI_BACKUP_STATUS_DIR="$BACKUP_DIR/status"
 install -d -m 755 -o 70 -g 70 "$FUSEAI_BACKUP_STATUS_DIR"
 
 printf 'FUSEAI_API_IMAGE=%s\nFUSEAI_WEB_IMAGE=%s\n' "$FUSEAI_API_IMAGE" "$FUSEAI_WEB_IMAGE" > images.env.new
+NEW_API_IMAGE="$FUSEAI_API_IMAGE"
+NEW_WEB_IMAGE="$FUSEAI_WEB_IMAGE"
+# Daqui em diante as imagens vêm só dos arquivos images.env*. O compose dá preferência à
+# variável do ambiente sobre o --env-file: sem este unset, a volta automática subiria de novo
+# as imagens novas.
+unset FUSEAI_API_IMAGE FUSEAI_WEB_IMAGE
 PREVIOUS=""
 if [ -f images.env ]; then
   cp images.env images.env.previous
@@ -145,8 +151,8 @@ fi
 
 # ---------------------------------------------------------------------------- 2. imagens
 log "Baixando imagens"
-docker pull -q "$FUSEAI_API_IMAGE"
-docker pull -q "$FUSEAI_WEB_IMAGE"
+docker pull -q "$NEW_API_IMAGE"
+docker pull -q "$NEW_WEB_IMAGE"
 
 # ---------------------------------------------------------------------------- 3. banco + backup
 log "Postgres e Redis"
