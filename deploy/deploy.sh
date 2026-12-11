@@ -92,6 +92,7 @@ set_env EMAIL_FROM 'fusai <nao-responda@fusai.com.br>'
 # mantém o valor atual (um deploy sem o secret não desliga o e-mail que já funcionava).
 if [ -n "${VELOMAIL_API_KEY:-}" ]; then set_env VELOMAIL_API_KEY "$VELOMAIL_API_KEY"; fi
 if [ -n "${VELOMAIL_WEBHOOK_SECRET:-}" ]; then set_env VELOMAIL_WEBHOOK_SECRET "$VELOMAIL_WEBHOOK_SECRET"; fi
+if [ -n "${FUSE_ADMIN_KEY:-}" ]; then set_env FUSE_ADMIN_KEY "$FUSE_ADMIN_KEY"; fi
 grep -q '^VELOMAIL_API_KEY=re_' .env && echo "E-mail: VeloMail configurada" || echo "AVISO: VELOMAIL_API_KEY ausente; e-mails da aplicação não serão enviados" >&2
 
 # Asaas (Pix). O ambiente segue o prefixo da chave: $aact_prod_ = produção, $aact_hmlg_ =

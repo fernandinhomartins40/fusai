@@ -274,6 +274,7 @@ jobs:
           VELOMAIL_WEBHOOK_SECRET: ${{ secrets.VELOMAIL_WEBHOOK_SECRET }}
           ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
           ASAAS_WEBHOOK_EMAIL: ${{ secrets.ASAAS_WEBHOOK_EMAIL }}
+          FUSE_ADMIN_KEY: ${{ secrets.FUSE_ADMIN_KEY }}
         run: |
           set -euo pipefail
           # Delimitador sem aspas: as variáveis abaixo são expandidas AQUI, no runner.
@@ -290,6 +291,7 @@ jobs:
           VELOMAIL_WEBHOOK_SECRET='${VELOMAIL_WEBHOOK_SECRET}' \
           ASAAS_API_KEY='${ASAAS_API_KEY}' \
           ASAAS_WEBHOOK_EMAIL='${ASAAS_WEBHOOK_EMAIL}' \
+          FUSE_ADMIN_KEY='${FUSE_ADMIN_KEY}' \
             '${VPS_APP_DIR}/deploy.sh'
           EOF
 

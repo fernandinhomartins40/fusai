@@ -51,6 +51,8 @@ const envSchema = z.object({
   SMTP_URL: z.string().default('smtp://localhost:1025'),
   /** status.json written by the daily backup (deploy/backup); unset = no backup alert. */
   BACKUP_STATUS_FILE: optional,
+  /** Signs the Fuse Control panel calls (/fuse-admin/v1); unset or under 32 chars = no routes. */
+  FUSE_ADMIN_KEY: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;

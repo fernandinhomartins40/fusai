@@ -24,6 +24,7 @@ import { createAuth } from './modules/auth/auth';
 import { authRoutes } from './modules/auth/routes';
 import { dashboardRoutes } from './modules/dashboard/routes';
 import { emailWebhookRoutes } from './modules/email-webhooks/routes';
+import { fuseAdminRoutes } from './modules/fuse-admin/routes';
 import { createCatalog } from './modules/gateway/catalog';
 import { createCircuitBreaker } from './modules/gateway/circuit-breaker';
 import { gatewayRoutes } from './modules/gateway/routes';
@@ -174,6 +175,13 @@ export async function buildApp(env: Env, deps: AppDeps = {}) {
   await app.register(privacyRoutes, { prisma, env, guards, mailer, redis });
   await app.register(paymentWebhookRoutes, { prisma, provider, jobs });
   await app.register(emailWebhookRoutes, { prisma, secret: env.VELOMAIL_WEBHOOK_SECRET });
+  await app.register(fuseAdminRoutes, {
+    prefix: '/fuse-admin/v1',
+    prisma,
+    key: env.FUSE_ADMIN_KEY,
+    mailer,
+    admin: { env, settings, encryptionKey, catalog, provider, redis, jobs },
+  });
   await app.register(gatewayRoutes, {
     prefix: '/v1',
     prisma,

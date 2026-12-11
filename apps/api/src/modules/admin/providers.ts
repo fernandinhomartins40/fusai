@@ -6,12 +6,21 @@ import { audit } from '../../lib/audit';
 import { decryptSecret, encryptSecret, maskSecret } from '../../lib/crypto';
 import type { Env } from '../../lib/env';
 import { conflict, HttpError, notFound } from '../../lib/errors';
+import { type ProviderBalance, providerBalance } from '../../lib/provider-balance';
 import { testProviderConnection } from '../../lib/upstream';
 import type { CatalogStore } from '../gateway/catalog';
 
 type Options = { prisma: PrismaClient; env: Env; encryptionKey: Buffer; catalog: CatalogStore };
 
 const idParams = z.object({ id: z.string().min(1) });
+/** "providerId:epochMs,…": also sums what was spent since then (balances typed by the admin). */
+const creditsQuery = z.object({
+  since: z
+    .string()
+    .max(4000)
+    .regex(/^[A-Za-z0-9_-]+:\d{13}(,[A-Za-z0-9_-]+:\d{13})*$/, 'Valor inválido')
+    .optional(),
+});
 
 export const adminProviderRoutes: FastifyPluginAsyncZod<Options> = async (
   app,
@@ -68,6 +77,65 @@ export const adminProviderRoutes: FastifyPluginAsyncZod<Options> = async (
     });
     return { providers: providers.map(serialize) };
   });
+
+  /** Our credit left at each provider and how fast it is being spent (Fuse Control alerts). */
+  app.get(
+    '/internal/admin/providers/credits',
+    { schema: { querystring: creditsQuery } },
+    async (req) => {
+      const since = new Map(
+        (req.query.since?.split(',') ?? []).map((pair): [string, Date] => {
+          const [id, ms] = pair.split(':');
+          return [id ?? '', new Date(Number(ms))];
+        }),
+      );
+      const spentUsd = async (from: Date, providerId?: string) => {
+        const rows = await prisma.usageLog.groupBy({
+          by: ['providerId'],
+          where: { createdAt: { gte: from }, ...(providerId ? { providerId } : {}) },
+          _sum: { costUsdMicros: true },
+        });
+        return new Map(rows.map((r) => [r.providerId, Number(r._sum.costUsdMicros ?? 0n) / 1e6]));
+      };
+      const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+      const [providers, d3, d7, d30] = await Promise.all([
+        prisma.provider.findMany({
+          orderBy: [{ priority: 'asc' }, { name: 'asc' }],
+          include: { _count: { select: { models: true } } },
+        }),
+        spentUsd(daysAgo(3)),
+        spentUsd(daysAgo(7)),
+        spentUsd(daysAgo(30)),
+      ]);
+      return {
+        providers: await Promise.all(
+          providers.map(async (p) => {
+            let balance: ProviderBalance | null = null;
+            let error: string | null = null;
+            try {
+              const key = keyOf(p);
+              if (key) balance = await providerBalance(p.baseUrl, key);
+            } catch (err) {
+              req.log.warn({ provider: p.slug, err }, 'provider balance failed');
+              error = err instanceof Error ? err.message : 'Falha ao consultar o saldo';
+            }
+            const from = since.get(p.id);
+            return {
+              ...serialize(p),
+              balance,
+              balanceError: error,
+              spentUsd: {
+                d3: d3.get(p.id) ?? 0,
+                d7: d7.get(p.id) ?? 0,
+                d30: d30.get(p.id) ?? 0,
+                since: from ? ((await spentUsd(from, p.id)).get(p.id) ?? 0) : null,
+              },
+            };
+          }),
+        ),
+      };
+    },
+  );
 
   app.get('/internal/admin/providers/:id', { schema: { params: idParams } }, async (req) =>
     serialize(await find(req.params.id)),

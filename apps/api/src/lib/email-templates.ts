@@ -4,10 +4,15 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-function layout(title: string, body: string, cta: { label: string; url: string }): string {
+function layout(
+  title: string,
+  body: string,
+  cta: { label: string; url: string },
+  site = cta.url,
+): string {
   const url = escapeHtml(cta.url);
   // E-mail exige URL absoluta: o logo vem do mesmo site do link (ex.: https://www.fusai.com.br).
-  const logo = escapeHtml(`${new URL(cta.url).origin}/brand/logo-fusai.png`);
+  const logo = escapeHtml(`${new URL(site).origin}/brand/logo-fusai.png`);
   return `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#f6f6f8;font-family:Geist,Arial,sans-serif;color:#18181b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" style="max-width:480px;background:#fff;border-radius:16px;padding:32px">
@@ -189,6 +194,21 @@ ${url}
       'Backup diário com problema',
       `${escapeHtml(reason)} Confira o contêiner <strong>fuseai-backup</strong> e o log em <code>/root/fuseai/backups/daily/backup.log</code> na VPS. O procedimento está em docs/OPERACAO.md.`,
       { label: 'Abrir o painel admin', url },
+    ),
+  };
+}
+
+/** AI provider credit running out, sent by the Fuse Control panel to the super admins. */
+export function panelAlertEmail(to: string, lines: string[], url: string, site: string): Email {
+  return {
+    to,
+    subject: 'Crédito de IA precisa de você',
+    text: `${lines.join('\n')}\n\n${url}\n`,
+    html: layout(
+      'Crédito de IA precisa de você',
+      lines.map(escapeHtml).join('<br>'),
+      { label: 'Ver créditos no painel', url },
+      site,
     ),
   };
 }
