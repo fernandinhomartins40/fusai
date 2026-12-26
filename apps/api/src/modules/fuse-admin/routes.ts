@@ -12,6 +12,7 @@ import { panelAlertEmail } from '../../lib/email-templates';
 import { HttpError, notFound } from '../../lib/errors';
 import type { Mailer } from '../../lib/mailer';
 import { adminRoutes } from '../admin/routes';
+import { retentionRoutes } from '../privacy/routes';
 
 const WINDOW_MS = 5 * 60_000;
 const DAY_MS = 86_400_000;
@@ -149,6 +150,7 @@ export const fuseAdminRoutes: FastifyPluginAsyncZod<{
     prisma,
     guards: { requireUser: signed, requireSuperAdmin: signed },
   });
+  await app.register(retentionRoutes, { prisma, guards: { requireSuperAdmin: signed } });
 
   async function findUser(id: string) {
     const user = await prisma.user.findFirst({ where: { id, ...visible }, select: userSelect });

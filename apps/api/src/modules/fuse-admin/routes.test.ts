@@ -18,7 +18,7 @@ describe('Fuse Admin connector', () => {
   });
 
   function call(
-    method: 'GET' | 'POST' | 'PATCH',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
     route: string,
     opts: { body?: object; ts?: number; key?: string } = {},
   ) {
@@ -120,6 +120,14 @@ describe('Fuse Admin connector', () => {
 
     // The session-guarded routes did not change.
     expect((await ctx.app.inject({ url: path })).statusCode).toBe(401);
+  });
+
+  it('reads and changes the retention of usage records', async () => {
+    const path = '/internal/admin/privacy/retention';
+    expect((await call('PUT', path, { body: { days: 30 } })).statusCode).toBe(400);
+    expect((await call('PUT', path, { body: { days: 365 } })).json()).toEqual({ days: 365 });
+    expect((await call('GET', path)).json()).toEqual({ days: 365 });
+    expect((await ctx.app.inject({ url: `/fuse-admin/v1${path}` })).statusCode).toBe(401);
   });
 
   it('emails panel alerts to super admins only', async () => {

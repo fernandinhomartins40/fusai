@@ -120,6 +120,14 @@ export const privacyRoutes: FastifyPluginAsyncZod<Options> = async (
     return deletionStatus(user.id);
   });
 
+  await app.register(retentionRoutes, { prisma, guards });
+};
+
+/** Admin only; also served to the Fuse Control panel by the Fuse Admin connector. */
+export const retentionRoutes: FastifyPluginAsyncZod<{
+  prisma: PrismaClient;
+  guards: Pick<Options['guards'], 'requireSuperAdmin'>;
+}> = async (app, { prisma, guards }) => {
   app.get(
     '/internal/admin/privacy/retention',
     { onRequest: guards.requireSuperAdmin },
